@@ -1,5 +1,6 @@
 """Run every spec in eval/specs through the running app and record metrics."""
 import json
+import os
 import re
 import secrets
 import time
@@ -60,11 +61,12 @@ def evaluate(spec, token):
         # Questions are left unanswered so that runs are comparable.
         skip = {"answers": [""] * len(pending["questions"])}
         stream(f"{base}/analyses/{pending['run_id']}/answers", skip, token, "result")
-    items = stream(f"{base}/backlog", None, token, "backlog")["backlog"]["items"]
+    backlog = stream(f"{base}/backlog", None, token, "backlog")["backlog"]
+    items = backlog["items"]
 
     stories = [i for i in items if i["type"] == "story"]
     row = {
-        "spec": spec.stem, "seconds": round(time.time() - start), "stories": len(stories),
+        "spec": spec.stem, "lessons": backlog.get("lessons_used", 0), "seconds": round(time.time() - start), "stories": len(stories),
         "valid_format": sum(bool(STORY.match(s["title"])) and len(s["criteria"]) >= 2
                             for s in stories),
         "traceable": sum(bool(s["requirements"]) and "source not verified" not in s["sections"]
@@ -85,9 +87,14 @@ def evaluate(spec, token):
 
 
 if __name__ == "__main__":
-    account = {"email": f"eval-{secrets.token_hex(4)}@example.com",
-               "password": secrets.token_urlsafe(16)}
-    token = json.loads(call("/auth/register", account))["token"]
+    # A new account has learned nothing (baseline). Set both variables to use yours.
+    if os.getenv("EVAL_EMAIL"):
+        account = {"email": os.environ["EVAL_EMAIL"], "password": os.environ["EVAL_PASSWORD"]}
+        token = json.loads(call("/auth/login", account))["token"]
+    else:
+        account = {"email": f"eval-{secrets.token_hex(4)}@example.com",
+                   "password": secrets.token_urlsafe(16)}
+        token = json.loads(call("/auth/register", account))["token"]
     output = ROOT / f"results-{time.strftime('%Y%m%d-%H%M%S')}.json"
     rows = []
     for spec in sorted((ROOT / "specs").glob("*.md")):

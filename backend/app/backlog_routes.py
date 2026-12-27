@@ -14,6 +14,7 @@ from app import retrieval
 from app.analysis_routes import owned_document, sse
 from app.auth import current_user
 from app.backlog import MAX_REQUIREMENTS, build_backlog_graph, requirements
+from app.learning import lessons
 from app.records import log
 from app.db import AnalysisRecord, Backlog, Document, User, engine, get_session, new_id
 
@@ -73,6 +74,10 @@ def generate(
         raise HTTPException(422, f"Need 1 to {MAX_REQUIREMENTS} requirements, found {total}")
     guides = retrieval.guidelines(session, "user story acceptance criteria epics enablers", 4)
     state = {"analysis": source, "guidelines": "\n".join(g.text for g in guides)}
+    learned = lessons(session, user.id)
+    if learned:
+        state["guidelines"] += ("\n\nFollow this reviewer's style. Do not copy facts "
+                                "from these examples:\n" + "\n".join(learned))
     document_id, user_id, titles = document.id, user.id, [g.title for g in guides]
     project_id = document.project_id
 
@@ -92,7 +97,8 @@ def generate(
                     count += node == "story"
                     yield sse({"stage": f"Stories written: {count} of {total}"})
             with Session(engine) as db:
-                content = {"items": items, "guidelines_used": titles}
+                content = {"items": items, "guidelines_used": titles,
+                           "lessons_used": len(learned)}
                 backlog = view(add_version(db, document_id, content))
                 log(user_id, project_id, "backlog", backlog, run_id, handler.last_trace_id)
                 yield sse({"backlog": backlog})
