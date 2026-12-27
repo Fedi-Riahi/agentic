@@ -12,3 +12,11 @@ def test_health():
 def test_graph_returns_model_answer():
     graph = build_graph(FakeListChatModel(responses=["pong"]))
     assert graph.invoke({"prompt": "ping"})["answer"] == "pong"
+
+
+def test_stream_sends_tokens_then_done(monkeypatch):
+    fake = build_graph(FakeListChatModel(responses=["pong"]))
+    monkeypatch.setattr("app.main.graph", fake)
+    body = TestClient(app).post("/chat/stream", json={"prompt": "ping"}).text
+    assert '"token"' in body
+    assert '"done": true' in body

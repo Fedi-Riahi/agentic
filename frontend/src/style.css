@@ -1,0 +1,17 @@
+:root { color-scheme: light dark; --bg: #f7f9fc; --ink: #14213d; --muted: #5b6780; --line: #cbd5e6; --blue: #1f4fd8; }
+@media (prefers-color-scheme: dark) { :root { --bg: #101a30; --ink: #e8eefc; --muted: #9dabc7; --line: #2e3d60; --blue: #8fb0ff; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.55 "IBM Plex Sans", "Segoe UI", sans-serif; }
+main { max-width: 46rem; min-height: 100vh; margin: auto; padding: 1.5rem 1rem; display: flex; flex-direction: column; }
+h1 { font-size: 1.5rem; margin: 0; padding-bottom: .75rem; border-bottom: 2px solid var(--ink); }
+section { flex: 1; }
+article { display: grid; grid-template-columns: 6rem 1fr; padding: 1rem 0; border-bottom: 1px solid var(--line); }
+article h2 { font-size: .875rem; margin: .2rem 0; color: var(--muted); }
+article.Assistant h2 { color: var(--blue); }
+article p { grid-column: 2; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.empty, [role="alert"] { color: var(--muted); }
+form { position: sticky; bottom: 0; display: flex; gap: .5rem; padding: 1rem 0; background: var(--bg); }
+textarea { flex: 1; resize: vertical; font: inherit; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: 4px; padding: .6rem; }
+button { align-self: end; font: inherit; padding: .6rem 1.2rem; border: 0; border-radius: 4px; background: var(--blue); color: var(--bg); cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }

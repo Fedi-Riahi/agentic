@@ -8,6 +8,8 @@ docker compose up --build
 curl -X POST localhost:8000/chat -H 'Content-Type: application/json' -d '{"prompt":"Say hello"}'
 ```
 
+Chat UI: http://localhost:5173
+
 The first start downloads the images and the model. Then open http://localhost:3000
 and sign in with the `LANGFUSE_INIT_USER_*` values from `.env` to see the trace.
 
