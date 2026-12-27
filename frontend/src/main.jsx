@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { streamChat } from "./api.js";
+import { api, streamChat } from "./api.js";
 import "./style.css";
 
-function App() {
+function Chat() {
   const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
@@ -27,8 +27,7 @@ function App() {
   }
 
   return (
-    <main>
-      <h1>Spec to backlog</h1>
+    <>
       <section aria-live="polite">
         {messages.length === 0 && <p className="empty">Send a message to check that the local model answers.</p>}
         {messages.map((message, i) => (
@@ -50,6 +49,89 @@ function App() {
         />
         <button disabled={busy || !draft.trim()}>Send</button>
       </form>
+    </>
+  );
+}
+
+function SignIn({ onToken }) {
+  const [error, setError] = useState("");
+
+  async function submit(event) {
+    event.preventDefault();
+    const action = event.nativeEvent.submitter.value;
+    const body = Object.fromEntries(new FormData(event.target));
+    try {
+      onToken((await api(`/auth/${action}`, body)).token);
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
+  return (
+    <form className="stack" onSubmit={submit}>
+      <label>Email <input name="email" type="email" required /></label>
+      <label>Password (8 characters or more)
+        <input name="password" type="password" minLength={8} required />
+      </label>
+      {error && <p role="alert">{error}</p>}
+      <button value="login">Sign in</button>
+      <button value="register">Create account</button>
+    </form>
+  );
+}
+
+function Projects({ onSignOut }) {
+  const [projects, setProjects] = useState([]);
+  const [selected, setSelected] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    api("/projects").then(setProjects).catch((e) => setError(e.message));
+  }, []);
+
+  async function create(event) {
+    event.preventDefault();
+    const form = event.target;
+    try {
+      const project = await api("/projects", { name: form.elements.name.value.trim() });
+      setProjects((all) => [...all, project]);
+      setSelected(project.id);
+      form.reset();
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
+  return (
+    <>
+      <nav>
+        <select aria-label="Project" value={selected} onChange={(e) => setSelected(e.target.value)}>
+          <option value="">Choose a project</option>
+          {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+        </select>
+        <form onSubmit={create}>
+          <input name="name" aria-label="New project name" placeholder="New project name" required maxLength={120} />
+          <button>Create project</button>
+        </form>
+        <button onClick={onSignOut}>Sign out</button>
+      </nav>
+      {error && <p role="alert">{error}. Sign out and sign in again if this persists.</p>}
+      {selected ? <Chat key={selected} /> : <p className="empty">Choose or create a project to start.</p>}
+    </>
+  );
+}
+
+function App() {
+  const [token, setToken] = useState(() => localStorage.getItem("token"));
+  function save(value) {
+    if (value) localStorage.setItem("token", value);
+    else localStorage.removeItem("token");
+    setToken(value);
+  }
+  return (
+    <main>
+      <h1>Spec to backlog</h1>
+      {token ? <Projects onSignOut={() => save(null)} /> : <SignIn onToken={save} />}
     </main>
   );
 }

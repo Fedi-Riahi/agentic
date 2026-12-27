@@ -7,6 +7,7 @@ if env.exists():
     raise SystemExit(".env already exists")
 
 values = {
+    "AUTH_SECRET": secrets.token_hex(32),
     "OLLAMA_MODEL": "qwen2.5:3b",
     "APP_DB_PASSWORD": secrets.token_hex(16),
     "POSTGRES_PASSWORD": (pg := secrets.token_hex(16)),

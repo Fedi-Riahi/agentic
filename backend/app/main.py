@@ -1,16 +1,30 @@
 import json
 import logging
 import uuid
+from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.responses import StreamingResponse
 from langfuse import get_client, propagate_attributes
 from langfuse.langchain import CallbackHandler
 from pydantic import BaseModel, Field
 
+from app.auth import current_user, secret
+from app.db import Base, User, engine
 from app.graph import build_graph, default_llm
+from app.routes import router
 
-app = FastAPI(title="Agentic PM")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    secret()  # fail at startup if it is missing
+    Base.metadata.create_all(engine)
+    yield
+
+
+app = FastAPI(title="Agentic PM", lifespan=lifespan)
+app.include_router(router)
 graph = build_graph(default_llm())
 
 
@@ -24,9 +38,9 @@ def health() -> dict:
 
 
 @app.post("/chat")
-def chat(request: ChatRequest) -> dict:
+def chat(request: ChatRequest, user: User = Depends(current_user)) -> dict:
     session_id = str(uuid.uuid4())
-    with propagate_attributes(session_id=session_id, user_id="dev"):
+    with propagate_attributes(session_id=session_id, user_id=user.id):
         result = graph.invoke(
             {"prompt": request.prompt}, config={"callbacks": [CallbackHandler()]}
         )
@@ -39,11 +53,14 @@ def sse(data: dict) -> str:
 
 
 @app.post("/chat/stream")
-async def chat_stream(request: ChatRequest) -> StreamingResponse:
+async def chat_stream(
+    request: ChatRequest, user: User = Depends(current_user)
+) -> StreamingResponse:
+    user_id = user.id
     async def events():
         session_id = str(uuid.uuid4())
         try:
-            with propagate_attributes(session_id=session_id, user_id="dev"):
+            with propagate_attributes(session_id=session_id, user_id=user_id):
                 async for chunk, _ in graph.astream(
                     {"prompt": request.prompt},
                     config={"callbacks": [CallbackHandler()]},
