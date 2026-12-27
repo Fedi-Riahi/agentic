@@ -10,6 +10,7 @@ from langfuse.langchain import CallbackHandler
 from pydantic import BaseModel, Field
 
 from app.analysis_routes import router as analysis_router
+from app.backlog_routes import router as backlog_router
 from app.checkpoints import setup_checkpoints
 from app.auth import current_user, secret
 from app.db import Base, User, engine
@@ -39,6 +40,7 @@ app.include_router(router)
 app.include_router(documents_router)
 app.include_router(search_router)
 app.include_router(analysis_router)
+app.include_router(backlog_router)
 graph = build_graph(default_llm())
 
 

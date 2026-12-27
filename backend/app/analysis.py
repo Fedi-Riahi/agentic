@@ -83,15 +83,17 @@ def call_model(schema: type[BaseModel], system: str, user: str, config=None) -> 
         num_ctx=8192,
         num_predict=3000,
     ).with_structured_output(schema, method="json_schema")
+    feedback = ""
     for attempt in range(3):
         try:
             # A different seed on retry, otherwise temperature 0 repeats itself.
             result = llm.invoke(
-                [("system", system), ("human", user + " " * attempt)], config=config
+                [("system", system), ("human", user + feedback)], config=config
             )
             if result is not None:
                 return result
-        except (ValidationError, OutputParserException):
+        except (ValidationError, OutputParserException) as error:
+            feedback = f"\n\nYour last output was invalid, fix it:\n{str(error)[:600]}"
             if attempt == 2:
                 raise
     raise ValueError("The model returned no structured output")

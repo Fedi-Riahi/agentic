@@ -22,3 +22,4 @@ nav form { position: static; padding: 0; }
 .stack label { display: grid; gap: .25rem; }
 .stack button { align-self: stretch; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.stack.wide { max-width: none; } small { color: var(--muted); }

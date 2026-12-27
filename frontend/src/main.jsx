@@ -111,6 +111,101 @@ function Analysis({ path }) {
   );
 }
 
+function Item({ item, items, onChange }) {
+  const [editing, setEditing] = useState(false);
+
+  async function save(event) {
+    event.preventDefault();
+    const form = new FormData(event.target);
+    const change = { title: form.get("title") };
+    if (item.criteria.length) change.criteria = form.get("criteria").split("\n").filter(Boolean);
+    if (await onChange(item.id, change)) setEditing(false);
+  }
+
+  return (
+    <li>
+      {editing ? (
+        <form className="stack wide" onSubmit={save}>
+          <textarea name="title" aria-label="Title" defaultValue={item.title} />
+          {item.criteria.length > 0 && <textarea name="criteria" aria-label="Acceptance criteria, one per line" rows="5" defaultValue={item.criteria.join("\n")} />}
+          <button>Save changes</button>
+        </form>
+      ) : (
+        <>
+          <p><strong>{item.id}</strong> {item.title} ({item.status})</p>
+          <small>{item.requirements.join(", ")} {item.sections.join("; ")}</small>
+          <ul>{item.criteria.map((c, i) => <li key={i}>{c}</li>)}</ul>
+        </>
+      )}
+      <nav>
+        <button onClick={() => onChange(item.id, { status: "approved" })}>Approve</button>
+        <button onClick={() => onChange(item.id, { status: "rejected" })}>Reject</button>
+        <button onClick={() => setEditing(!editing)}>{editing ? "Cancel" : "Edit"}</button>
+      </nav>
+      <ul>
+        {items.filter((i) => i.parent === item.id).map((i) => (
+          <Item key={i.id} item={i} items={items} onChange={onChange} />
+        ))}
+      </ul>
+    </li>
+  );
+}
+
+function Backlog({ path }) {
+  const url = path.replace(/analyse$/, "backlog");
+  const [backlog, setBacklog] = useState({});
+  const [status, setStatus] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    api(url).then(setBacklog).catch((e) => setStatus(e.message));
+  }, [url]);
+
+  async function generate() {
+    setBusy(true);
+    try {
+      await streamEvents(url, null, (event) => {
+        if (event.stage) setStatus(event.stage);
+        if (!event.backlog) return false;
+        setBacklog(event.backlog);
+        setStatus("");
+        return true;
+      });
+    } catch (e) {
+      setStatus(e.message);
+    }
+    setBusy(false);
+  }
+
+  async function change(id, edit) {
+    try {
+      setBacklog(await api(`${url}/items/${id}`, { version: backlog.version, ...edit }));
+      setStatus("");
+      return true;
+    } catch (e) {
+      setStatus(e.message);
+      return false;
+    }
+  }
+
+  return (
+    <div>
+      <button onClick={generate} disabled={busy}>Generate backlog</button>
+      <p role="status">{status}</p>
+      {backlog.items && (
+        <>
+          <p>Version {backlog.version}. Guidelines used: {backlog.guidelines_used.join(", ")}</p>
+          <ul>
+            {backlog.items.filter((i) => !i.parent).map((i) => (
+              <Item key={i.id} item={i} items={backlog.items} onChange={change} />
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  );
+}
+
 function Documents({ projectId }) {
   const [documents, setDocuments] = useState([]);
   const [chunks, setChunks] = useState([]);
@@ -147,6 +242,7 @@ function Documents({ projectId }) {
       {status && <p role="status">{status}</p>}
       <nav>{documents.map((d) => <button key={d.id} onClick={() => show(d.id)}>{d.name}</button>)}</nav>
       {current && <Analysis key={current} path={`${base}/${current}/analyse`} />}
+      {current && <Backlog key={`backlog-${current}`} path={`${base}/${current}/analyse`} />}
       {chunks.map((c, i) => (
         <details key={i}>
           <summary>{c.section}</summary>

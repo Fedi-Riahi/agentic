@@ -2,7 +2,7 @@ import os
 import uuid
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import JSON, ForeignKey, String, Text, create_engine
+from sqlalchemy import JSON, ForeignKey, String, Text, UniqueConstraint, create_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
 # Not DATABASE_URL: in .env that name belongs to Langfuse's database.
@@ -80,6 +80,15 @@ class AnalysisRecord(Base):
     id: Mapped[str] = mapped_column(primary_key=True)
     document_id: Mapped[str] = mapped_column(ForeignKey("documents.id"), index=True)
     result: Mapped[dict] = mapped_column(JSON)
+
+
+class Backlog(Base):
+    __tablename__ = "backlogs"
+    __table_args__ = (UniqueConstraint("document_id", "version"),)
+    id: Mapped[str] = mapped_column(primary_key=True)
+    document_id: Mapped[str] = mapped_column(ForeignKey("documents.id"), index=True)
+    version: Mapped[int]
+    content: Mapped[dict] = mapped_column(JSON)
 
 
 def get_session():
