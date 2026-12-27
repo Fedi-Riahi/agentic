@@ -99,6 +99,28 @@ class Publication(Base):
     results: Mapped[list] = mapped_column(JSON)
 
 
+class Interaction(Base):
+    __tablename__ = "interactions"
+    id: Mapped[str] = mapped_column(primary_key=True)
+    user_id: Mapped[str] = mapped_column(index=True)
+    project_id: Mapped[str] = mapped_column(index=True)
+    session_id: Mapped[str]
+    kind: Mapped[str]
+    created_at: Mapped[str]
+    payload: Mapped[dict] = mapped_column(JSON)
+
+
+class Feedback(Base):
+    __tablename__ = "feedback"
+    id: Mapped[str] = mapped_column(primary_key=True)
+    user_id: Mapped[str]
+    project_id: Mapped[str]
+    target: Mapped[str]
+    target_id: Mapped[str]
+    rating: Mapped[int]
+    comment: Mapped[str] = mapped_column(Text)
+
+
 def get_session():
     with Session(engine) as session:
         yield session

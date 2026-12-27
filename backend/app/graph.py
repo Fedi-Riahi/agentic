@@ -1,15 +1,9 @@
-"""Minimal one-node LangGraph workflow."""
+"""Chat workflow. The checkpointer keeps each thread's messages."""
 import os
-from typing import TypedDict
 
 from langchain_core.language_models import BaseChatModel
 from langchain_ollama import ChatOllama
-from langgraph.graph import END, START, StateGraph
-
-
-class State(TypedDict):
-    prompt: str
-    answer: str
+from langgraph.graph import END, START, MessagesState, StateGraph
 
 
 def default_llm() -> BaseChatModel:
@@ -20,12 +14,12 @@ def default_llm() -> BaseChatModel:
     )
 
 
-def build_graph(llm: BaseChatModel):
-    def call_model(state: State) -> dict:
-        return {"answer": llm.invoke(state["prompt"]).text}
+def build_graph(llm: BaseChatModel, checkpointer=None):
+    def call_model(state: MessagesState) -> dict:
+        return {"messages": [llm.invoke(state["messages"][-10:])]}
 
-    builder = StateGraph(State)
+    builder = StateGraph(MessagesState)
     builder.add_node("call_model", call_model)
     builder.add_edge(START, "call_model")
     builder.add_edge("call_model", END)
-    return builder.compile()
+    return builder.compile(checkpointer=checkpointer)

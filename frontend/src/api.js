@@ -44,8 +44,8 @@ export async function streamEvents(path, body, onData) {
   }
 }
 
-export const streamChat = (prompt, onToken) =>
-  streamEvents("/chat/stream", { prompt }, (data) => {
+export const streamChat = (url, prompt, onToken) =>
+  streamEvents(url, { prompt }, (data) => {
     if (data.done) return true;
     onToken(data.token);
   });

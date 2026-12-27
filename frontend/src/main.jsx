@@ -3,10 +3,63 @@ import { createRoot } from "react-dom/client";
 import { api, streamChat, streamEvents } from "./api.js";
 import "./style.css";
 
-function Chat() {
+function Feedback({ projectId, target, id }) {
+  const [comment, setComment] = useState("");
+  const [status, setStatus] = useState("");
+  const rate = (rating) =>
+    api(`/projects/${projectId}/feedback`, { target, target_id: id, rating, comment })
+      .then(() => setStatus("Feedback saved"), (e) => setStatus(e.message));
+  return (
+    <nav>
+      <input aria-label="Feedback comment" placeholder="Comment (optional)" value={comment} onChange={(e) => setComment(e.target.value)} />
+      <button type="button" aria-label="Good result" onClick={() => rate(1)}>👍</button>
+      <button type="button" aria-label="Bad result" onClick={() => rate(-1)}>👎</button>
+      <span role="status">{status}</span>
+    </nav>
+  );
+}
+
+function Threads({ projectId }) {
+  const base = `/projects/${projectId}/threads`;
+  const [threads, setThreads] = useState([]);
+  const [current, setCurrent] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    api(base).then(setThreads).catch((e) => setError(e.message));
+  }, [base]);
+
+  async function create() {
+    try {
+      const thread = await api(base, { name: `Chat ${threads.length + 1}` });
+      setThreads((all) => [...all, thread]);
+      setCurrent(thread.id);
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
+  return (
+    <div>
+      <nav>
+        {threads.map((t) => <button key={t.id} onClick={() => setCurrent(t.id)} aria-pressed={t.id === current}>{t.name}</button>)}
+        <button onClick={create}>New chat</button>
+      </nav>
+      {error && <p role="alert">{error}</p>}
+      {current && <Chat key={current} url={`${base}/${current}`} />}
+      {current && <Feedback key={`f-${current}`} projectId={projectId} target="chat" id={current} />}
+    </div>
+  );
+}
+
+function Chat({ url }) {
   const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(true);
+
+  useEffect(() => {
+    api(`${url}/messages`).then(setMessages).catch(() => {}).finally(() => setBusy(false));
+  }, [url]);
 
   async function send(event) {
     event.preventDefault();
@@ -18,7 +71,7 @@ function Chat() {
     const update = (change) =>
       setMessages((m) => [...m.slice(0, -1), change(m[m.length - 1])]);
     try {
-      await streamChat(prompt, (token) => update((last) => ({ ...last, text: last.text + token })));
+      await streamChat(`${url}/chat`, prompt, (token) => update((last) => ({ ...last, text: last.text + token })));
     } catch (error) {
       update((last) => ({ ...last, error: `${error.message}. Check the backend logs, then send again.` }));
     } finally {
@@ -29,7 +82,7 @@ function Chat() {
   return (
     <>
       <section aria-live="polite">
-        {messages.length === 0 && <p className="empty">Send a message to check that the local model answers.</p>}
+        {messages.length === 0 && <p className="empty">Send a message to start this chat.</p>}
         {messages.map((message, i) => (
           <article key={i} className={message.role}>
             <h2>{message.role}</h2>
@@ -89,6 +142,7 @@ function Analysis({ path }) {
     <div>
       <button onClick={() => run(path)} disabled={busy}>Analyse this document</button>
       <p role="status">{stage}</p>
+      {data.result && <Feedback projectId={path.split("/")[2]} target="analysis" id={path.split("/")[4]} />}
       {data.pending && (
         <form className="stack" onSubmit={submit}>
           {data.pending.questions.map((q, i) => (
@@ -194,6 +248,7 @@ function Backlog({ path }) {
       <p role="status">{status}</p>
       {backlog.items && (
         <>
+          <Feedback projectId={path.split("/")[2]} target="backlog" id={`${path.split("/")[4]}:v${backlog.version}`} />
           <p>Version {backlog.version}. Guidelines used: {backlog.guidelines_used.join(", ")}</p>
           <ul>
             {backlog.items.filter((i) => !i.parent).map((i) => (
@@ -398,7 +453,7 @@ function Projects({ onSignOut }) {
         <button onClick={onSignOut}>Sign out</button>
       </nav>
       {error && <p role="alert">{error}. Sign out and sign in again if this persists.</p>}
-      {selected ? <div key={selected}><Documents projectId={selected} /><Search projectId={selected} /><Chat /></div> : <p className="empty">Choose or create a project to start.</p>}
+      {selected ? <div key={selected}><Documents projectId={selected} /><Search projectId={selected} /><Threads projectId={selected} /></div> : <p className="empty">Choose or create a project to start.</p>}
     </>
   );
 }

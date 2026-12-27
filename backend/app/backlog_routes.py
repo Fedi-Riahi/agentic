@@ -14,6 +14,7 @@ from app import retrieval
 from app.analysis_routes import owned_document, sse
 from app.auth import current_user
 from app.backlog import MAX_REQUIREMENTS, build_backlog_graph, requirements
+from app.records import log
 from app.db import AnalysisRecord, Backlog, Document, User, engine, get_session, new_id
 
 router = APIRouter(prefix="/projects/{project_id}/documents/{document_id}")
@@ -73,6 +74,7 @@ def generate(
     guides = retrieval.guidelines(session, "user story acceptance criteria epics enablers", 4)
     state = {"analysis": source, "guidelines": "\n".join(g.text for g in guides)}
     document_id, user_id, titles = document.id, user.id, [g.title for g in guides]
+    project_id = document.project_id
 
     async def events():
         try:
@@ -90,7 +92,9 @@ def generate(
                     yield sse({"stage": f"Stories written: {count} of {total}"})
             with Session(engine) as db:
                 content = {"items": items, "guidelines_used": titles}
-                yield sse({"backlog": view(add_version(db, document_id, content))})
+                backlog = view(add_version(db, document_id, content))
+                log(user_id, project_id, "backlog", backlog)
+                yield sse({"backlog": backlog})
         except Exception:
             logging.exception("backlog generation failed")
             yield sse({"error": "Backlog generation failed"})
@@ -111,6 +115,7 @@ def change_item(
     change: Change,
     document: Document = Depends(owned_document),
     session: Session = Depends(get_session),
+    user: User = Depends(current_user),
 ) -> dict:
     backlog = latest(session, document.id)
     if backlog is None or backlog.version != change.version:
@@ -129,4 +134,5 @@ def change_item(
         ):
             raise HTTPException(422, "Give at least two Given/When/Then criteria")
     target.update(edits)
+    log(user.id, document.project_id, "human_edit", {"item": item_id, **edits})
     return view(add_version(session, document.id, {**backlog.content, "items": items}))

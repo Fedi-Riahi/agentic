@@ -13,6 +13,7 @@ from app.analysis_routes import owned_document
 from app.auth import current_user
 from app.backlog_routes import latest
 from app.checkpoints import checkpointer
+from app.records import log
 from app.db import Document, Publication, User, get_session, new_id
 from app.publishing import build_publish_graph, tickets
 
@@ -74,6 +75,7 @@ async def decide(
     if not claimed:
         raise HTTPException(409, "This preview is no longer pending")
     publication = session.get(Publication, publication_id)
+    log(user.id, document.project_id, "approval", {"approved": body.approved}, publication_id)
     try:
         async with checkpointer() as saver:
             config = {"configurable": {"thread_id": publication_id},
@@ -90,4 +92,6 @@ async def decide(
     if body.approved:
         publication.status, publication.results = "done", state["results"]
         session.commit()
+        log(user.id, document.project_id, "tool_result",
+            {"tool": "issue_write", "results": state["results"]}, publication_id)
     return {"status": publication.status, "results": publication.results}

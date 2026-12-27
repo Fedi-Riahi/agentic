@@ -14,6 +14,7 @@ from app import retrieval
 from app.analysis import Analysis, build_analysis_graph, finalise
 from app.auth import current_user
 from app.checkpoints import checkpointer
+from app.records import log, recall, remember
 from app.db import AnalysisRecord, Chunk, Document, Project, User, engine, get_session, new_id
 from app.routes import owned_project
 
@@ -46,8 +47,9 @@ def save(run_id: str, document_id: str, result: dict) -> None:
         db.commit()
 
 
-async def run(graph_input, run_id: str, document_id: str, user_id: str, on_error=None):
+async def run(graph_input, run_id: str, document: tuple, user_id: str, on_error=None):
     """Run or resume one workflow, streaming progress. run_id is the thread ID."""
+    document_id, project_id = document
     try:
         async with checkpointer() as saver:
             graph = build_analysis_graph(checkpointer=saver)
@@ -67,6 +69,7 @@ async def run(graph_input, run_id: str, document_id: str, user_id: str, on_error
         result["guidelines_used"] = state["guideline_titles"]
         pending = {"run_id": run_id, "questions": state["questions"]} if waiting else None
         save(run_id, document_id, {"result": result, "pending": pending})
+        log(user_id, project_id, "analysis", {"result": result}, run_id)
         yield sse({"result": result, "pending": pending})
     except Exception:
         logging.exception("analysis failed")
@@ -89,13 +92,18 @@ def analyse(
         raise HTTPException(413, "This specification is too long to analyse for now")
     sections = {f"S{i}": c.section for i, c in enumerate(chunks, 1)}
     sections |= {f"Q{i}": f"Clarification answer {i}" for i in range(1, 6)}
+    for i, fact in enumerate(recall(user.id, document.project_id), 1):
+        entry = f"\n\n[K{i}] Earlier client answer\n{fact}"
+        if len(spec) + len(entry) <= MAX_SPEC_CHARS:
+            spec += entry
+            sections[f"K{i}"] = "Saved client answer"
     guides = retrieval.guidelines(session, "ambiguity, contradiction, missing information")
     state = {
         "spec": spec, "sections": sections,
         "guidelines": "\n".join(g.text for g in guides),
         "guideline_titles": [g.title for g in guides],
     }
-    events = run(state, new_id(), document.id, user.id)
+    events = run(state, new_id(), (document.id, document.project_id), user.id)
     return StreamingResponse(events, media_type="text/event-stream")
 
 
@@ -127,5 +135,10 @@ def answer(
         raise HTTPException(422, "Send one answer per question")
     save(run_id, document.id, {**previous, "pending": None})  # blocks a double submit
     answers = [a[:1000] for a in body.answers]
-    events = run(Command(resume=answers), run_id, document.id, user.id, on_error=previous)
+    for question, reply in zip(previous["pending"]["questions"], answers):
+        if reply.strip():
+            remember(user.id, document.project_id, question, reply)
+    log(user.id, document.project_id, "clarification_answers", {"answers": answers}, run_id)
+    ids = (document.id, document.project_id)
+    events = run(Command(resume=answers), run_id, ids, user.id, on_error=previous)
     return StreamingResponse(events, media_type="text/event-stream")

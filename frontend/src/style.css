@@ -23,3 +23,4 @@ nav form { position: static; padding: 0; }
 .stack button { align-self: stretch; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .stack.wide { max-width: none; } small { color: var(--muted); }
+form { flex-wrap: wrap; } [aria-pressed="true"] { outline: 2px solid var(--ink); }

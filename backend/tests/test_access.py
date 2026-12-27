@@ -25,6 +25,5 @@ def test_users_cannot_reach_each_others_projects():
 def test_authentication_is_required():
     with TestClient(app) as client:
         assert client.get("/projects").status_code == 401
-        assert client.post("/chat/stream", json={"prompt": "hi"}).status_code == 401
         bad = {"email": "nobody@example.com", "password": "password123"}
         assert client.post("/auth/login", json=bad).status_code == 401
