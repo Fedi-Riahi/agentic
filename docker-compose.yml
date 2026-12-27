@@ -1,0 +1,56 @@
+include:
+  - path: ./infra/langfuse/docker-compose.yml
+    env_file: ./.env
+
+services:
+  app-db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: ${APP_DB_PASSWORD:?run scripts/init_env.py}
+      POSTGRES_DB: app
+    volumes: [app_db_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app"]
+      interval: 3s
+      retries: 10
+
+  app-redis:
+    image: redis:7
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 10
+
+  ollama:
+    image: ollama/ollama:latest
+    volumes: [ollama_data:/root/.ollama]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      retries: 20
+
+  ollama-pull:
+    image: ollama/ollama:latest
+    depends_on:
+      ollama: {condition: service_healthy}
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["ollama", "pull", "${OLLAMA_MODEL:-qwen2.5:3b}"]
+
+  backend:
+    build: ./backend
+    env_file: .env
+    environment:
+      OLLAMA_BASE_URL: http://ollama:11434
+      LANGFUSE_HOST: http://langfuse-web:3000
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      app-db: {condition: service_healthy}
+      app-redis: {condition: service_healthy}
+      ollama-pull: {condition: service_completed_successfully}
+      langfuse-web: {condition: service_started}
+
+volumes:
+  app_db_data:
+  ollama_data:
