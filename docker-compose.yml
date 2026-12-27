@@ -29,6 +29,7 @@ services:
       test: ["CMD", "ollama", "list"]
       interval: 5s
       retries: 20
+    
 
   ollama-pull:
     image: ollama/ollama:latest
