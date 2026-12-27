@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 
 from app.auth import current_user, secret
 from app.db import Base, User, engine
+from app.documents import router as documents_router
 from app.graph import build_graph, default_llm
 from app.routes import router
 
@@ -25,6 +26,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="Agentic PM", lifespan=lifespan)
 app.include_router(router)
+app.include_router(documents_router)
 graph = build_graph(default_llm())
 
 

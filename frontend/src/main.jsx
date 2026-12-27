@@ -53,6 +53,50 @@ function Chat() {
   );
 }
 
+function Documents({ projectId }) {
+  const [documents, setDocuments] = useState([]);
+  const [chunks, setChunks] = useState([]);
+  const [status, setStatus] = useState("");
+  const base = `/projects/${projectId}/documents`;
+  const fail = (e) => setStatus(e.message);
+  const show = (id) => api(`${base}/${id}/chunks`).then(setChunks).catch(fail);
+
+  useEffect(() => {
+    api(base).then(setDocuments).catch(fail);
+  }, [base]);
+
+  async function upload(event) {
+    const input = event.target;
+    if (!input.files[0]) return;
+    const body = new FormData();
+    body.append("file", input.files[0]);
+    setStatus("Reading the file…");
+    try {
+      const document = await api(base, body);
+      setDocuments((all) => [...all, document]);
+      setStatus("");
+      await show(document.id);
+    } catch (e) {
+      fail(e);
+    }
+    input.value = "";
+  }
+
+  return (
+    <div>
+      <label>Upload a specification (PDF, DOCX or Markdown) <input type="file" accept=".pdf,.docx,.md,.markdown" onChange={upload} /></label>
+      {status && <p role="status">{status}</p>}
+      <nav>{documents.map((d) => <button key={d.id} onClick={() => show(d.id)}>{d.name}</button>)}</nav>
+      {chunks.map((c, i) => (
+        <details key={i}>
+          <summary>{c.section}</summary>
+          <pre>{c.text}</pre>
+        </details>
+      ))}
+    </div>
+  );
+}
+
 function SignIn({ onToken }) {
   const [error, setError] = useState("");
 
@@ -116,7 +160,7 @@ function Projects({ onSignOut }) {
         <button onClick={onSignOut}>Sign out</button>
       </nav>
       {error && <p role="alert">{error}. Sign out and sign in again if this persists.</p>}
-      {selected ? <Chat key={selected} /> : <p className="empty">Choose or create a project to start.</p>}
+      {selected ? <div key={selected}><Documents projectId={selected} /><Chat /></div> : <p className="empty">Choose or create a project to start.</p>}
     </>
   );
 }

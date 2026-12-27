@@ -7,8 +7,8 @@ const auth = () => {
 export async function api(path, body) {
   const response = await fetch(`/api${path}`, {
     method: body ? "POST" : "GET",
-    headers: { "Content-Type": "application/json", ...auth() },
-    body: body && JSON.stringify(body),
+    headers: body instanceof FormData ? auth() : { "Content-Type": "application/json", ...auth() },
+    body: body instanceof FormData ? body : body && JSON.stringify(body),
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {

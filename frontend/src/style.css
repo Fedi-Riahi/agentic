@@ -21,3 +21,4 @@ nav form { position: static; padding: 0; }
 .stack { position: static; flex-direction: column; max-width: 20rem; }
 .stack label { display: grid; gap: .25rem; }
 .stack button { align-self: stretch; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
