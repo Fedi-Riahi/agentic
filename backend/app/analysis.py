@@ -108,6 +108,7 @@ class State(TypedDict, total=False):
     spec: str
     guidelines: str
     sections: dict[str, str]
+    warnings: list[str]
     guideline_titles: list[str]
     analysis: dict  # plain data, so it can be saved in a checkpoint
     findings: list[str]

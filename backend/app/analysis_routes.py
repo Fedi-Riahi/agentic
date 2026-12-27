@@ -17,6 +17,7 @@ from app.checkpoints import checkpointer
 from app.records import log, recall, remember
 from app.db import AnalysisRecord, Chunk, Document, Project, User, engine, get_session, new_id
 from app.routes import owned_project
+from app.safety import clean
 
 router = APIRouter()
 MAX_SPEC_CHARS = 14000  # keeps the prompt inside the model's context window
@@ -68,6 +69,7 @@ async def run(graph_input, run_id: str, document: tuple, user_id: str, on_error=
         result = finalise(Analysis.model_validate(state["analysis"]), state["sections"])
         result["unresolved"] = state["findings"]
         result["guidelines_used"] = state["guideline_titles"]
+        result["warnings"] = state.get("warnings", [])
         pending = {"run_id": run_id, "questions": state["questions"]} if waiting else None
         save(run_id, document_id, {"result": result, "pending": pending})
         log(user_id, project_id, "analysis", {"result": result}, run_id, handler.last_trace_id)
@@ -89,6 +91,7 @@ def analyse(
         select(Chunk).where(Chunk.document_id == document.id).order_by(Chunk.position)
     ))
     spec = "\n\n".join(f"[S{i}] {c.section}\n{c.text}" for i, c in enumerate(chunks, 1))
+    spec, warnings = clean(spec)
     if len(spec) > MAX_SPEC_CHARS:
         raise HTTPException(413, "This specification is too long to analyse for now")
     sections = {f"S{i}": c.section for i, c in enumerate(chunks, 1)}
@@ -100,7 +103,7 @@ def analyse(
             sections[f"K{i}"] = "Saved client answer"
     guides = retrieval.guidelines(session, "ambiguity, contradiction, missing information")
     state = {
-        "spec": spec, "sections": sections,
+        "spec": spec, "sections": sections, "warnings": warnings,
         "guidelines": "\n".join(g.text for g in guides),
         "guideline_titles": [g.title for g in guides],
     }
