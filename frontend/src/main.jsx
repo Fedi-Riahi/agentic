@@ -54,18 +54,22 @@ function Chat() {
 }
 
 function Analysis({ path }) {
+  const base = path.replace(/\/analyse$/, "");
   const [stage, setStage] = useState("");
-  const [result, setResult] = useState(null);
+  const [data, setData] = useState({});
   const [busy, setBusy] = useState(false);
 
-  async function run() {
+  useEffect(() => {
+    api(`${base}/pending`).then(setData).catch((e) => setStage(e.message));
+  }, [base]);
+
+  async function run(url, body) {
     setBusy(true);
-    setResult(null);
     try {
-      await streamEvents(path, null, (data) => {
-        if (data.stage) setStage(data.stage);
-        if (!data.result) return false;
-        setResult(data.result);
+      await streamEvents(url, body, (event) => {
+        if (event.stage) setStage(event.stage);
+        if (!event.result) return false;
+        setData(event);
         setStage("");
         return true;
       });
@@ -75,11 +79,25 @@ function Analysis({ path }) {
     setBusy(false);
   }
 
+  function submit(event) {
+    event.preventDefault();
+    const answers = [...new FormData(event.target).values()];
+    run(`${base}/analyses/${data.pending.run_id}/answers`, { answers });
+  }
+
   return (
     <div>
-      <button onClick={run} disabled={busy}>Analyse this document</button>
+      <button onClick={() => run(path)} disabled={busy}>Analyse this document</button>
       <p role="status">{stage}</p>
-      {result && Object.entries(result).map(([name, items]) => (
+      {data.pending && (
+        <form className="stack" onSubmit={submit}>
+          {data.pending.questions.map((q, i) => (
+            <label key={data.pending.run_id + i}>Q{i + 1}. {q} <input name={`a${i}`} maxLength={1000} /></label>
+          ))}
+          <button disabled={busy}>Send answers</button>
+        </form>
+      )}
+      {data.result && Object.entries(data.result).map(([name, items]) => (
         <details key={name} open={items.length > 0}>
           <summary>{name.replaceAll("_", " ")} ({items.length})</summary>
           <ul>

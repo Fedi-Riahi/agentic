@@ -10,6 +10,7 @@ from langfuse.langchain import CallbackHandler
 from pydantic import BaseModel, Field
 
 from app.analysis_routes import router as analysis_router
+from app.checkpoints import setup_checkpoints
 from app.auth import current_user, secret
 from app.db import Base, User, engine
 from app.documents import router as documents_router
@@ -26,6 +27,7 @@ async def lifespan(_: FastAPI):
     secret()  # fail at startup if it is missing
     prepare_database()
     Base.metadata.create_all(engine)
+    setup_checkpoints()
     if engine.dialect.name == "postgresql":
         pull_model()  # first start downloads the embedding model
         seed_guidelines()
