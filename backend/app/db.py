@@ -91,6 +91,14 @@ class Backlog(Base):
     content: Mapped[dict] = mapped_column(JSON)
 
 
+class Publication(Base):
+    __tablename__ = "publications"
+    id: Mapped[str] = mapped_column(primary_key=True)
+    document_id: Mapped[str] = mapped_column(ForeignKey("documents.id"), index=True)
+    status: Mapped[str]
+    results: Mapped[list] = mapped_column(JSON)
+
+
 def get_session():
     with Session(engine) as session:
         yield session

@@ -18,6 +18,7 @@ from app.documents import router as documents_router
 from app.documents import search_router
 from app.embeddings import pull_model
 from app.graph import build_graph, default_llm
+from app.publish_routes import router as publish_router
 from app.retrieval import prepare_database, seed_guidelines
 from app.routes import router
 
@@ -41,6 +42,7 @@ app.include_router(documents_router)
 app.include_router(search_router)
 app.include_router(analysis_router)
 app.include_router(backlog_router)
+app.include_router(publish_router)
 graph = build_graph(default_llm())
 
 

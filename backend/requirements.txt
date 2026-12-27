@@ -16,3 +16,4 @@ python-multipart==0.0.37
 reportlab==5.2.0
 pgvector==0.5.1
 langgraph-checkpoint-postgres==3.3.0
+mcp==2.4.1

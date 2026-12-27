@@ -206,6 +206,52 @@ function Backlog({ path }) {
   );
 }
 
+function Publish({ path }) {
+  const url = path.replace(/analyse$/, "publications");
+  const [preview, setPreview] = useState(null);
+  const [status, setStatus] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function send(target, body, done) {
+    setBusy(true);
+    setStatus("Working…");
+    try {
+      done(await api(target, body));
+    } catch (e) {
+      setStatus(e.message);
+      setPreview(null);
+    }
+    setBusy(false);
+  }
+
+  const open = () => send(url, {}, (data) => { setPreview(data); setStatus(""); });
+  const decide = (approved) =>
+    send(`${url}/${preview.id}`, { approved }, (data) => {
+      setPreview(null);
+      const results = data.results.map((r) => `${r.item}: ${r.ok ? "created" : "failed"} ${r.detail}`);
+      setStatus(approved ? results.join("\n") : "Cancelled. Nothing was published.");
+    });
+
+  return (
+    <div>
+      <button onClick={open} disabled={busy}>Preview tickets</button>
+      <p role="status" style={{ whiteSpace: "pre-wrap" }}>{status}</p>
+      {preview && (
+        <>
+          <p>{preview.tickets.length} issues will be created in {preview.repo}.</p>
+          {preview.tickets.map((t) => (
+            <details key={t.item}><summary>{t.title}</summary><pre>{t.body}</pre></details>
+          ))}
+          <nav>
+            <button onClick={() => decide(true)} disabled={busy}>Publish to GitHub</button>
+            <button onClick={() => decide(false)} disabled={busy}>Cancel</button>
+          </nav>
+        </>
+      )}
+    </div>
+  );
+}
+
 function Documents({ projectId }) {
   const [documents, setDocuments] = useState([]);
   const [chunks, setChunks] = useState([]);
@@ -243,6 +289,7 @@ function Documents({ projectId }) {
       <nav>{documents.map((d) => <button key={d.id} onClick={() => show(d.id)}>{d.name}</button>)}</nav>
       {current && <Analysis key={current} path={`${base}/${current}/analyse`} />}
       {current && <Backlog key={`backlog-${current}`} path={`${base}/${current}/analyse`} />}
+      {current && <Publish key={`publish-${current}`} path={`${base}/${current}/analyse`} />}
       {chunks.map((c, i) => (
         <details key={i}>
           <summary>{c.section}</summary>
