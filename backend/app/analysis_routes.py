@@ -50,10 +50,11 @@ def save(run_id: str, document_id: str, result: dict) -> None:
 async def run(graph_input, run_id: str, document: tuple, user_id: str, on_error=None):
     """Run or resume one workflow, streaming progress. run_id is the thread ID."""
     document_id, project_id = document
+    handler = CallbackHandler()
     try:
         async with checkpointer() as saver:
             graph = build_analysis_graph(checkpointer=saver)
-            config = {"configurable": {"thread_id": run_id}, "callbacks": [CallbackHandler()]}
+            config = {"configurable": {"thread_id": run_id}, "callbacks": [handler]}
             yield sse({"stage": "Working on the analysis"})
             with propagate_attributes(session_id=run_id, user_id=user_id):
                 async for update in graph.astream(graph_input, config, stream_mode="updates"):
@@ -69,7 +70,7 @@ async def run(graph_input, run_id: str, document: tuple, user_id: str, on_error=
         result["guidelines_used"] = state["guideline_titles"]
         pending = {"run_id": run_id, "questions": state["questions"]} if waiting else None
         save(run_id, document_id, {"result": result, "pending": pending})
-        log(user_id, project_id, "analysis", {"result": result}, run_id)
+        log(user_id, project_id, "analysis", {"result": result}, run_id, handler.last_trace_id)
         yield sse({"result": result, "pending": pending})
     except Exception:
         logging.exception("analysis failed")

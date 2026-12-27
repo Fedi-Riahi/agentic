@@ -1,5 +1,6 @@
 """Analyst and Critic reflection loop."""
 import json
+import logging
 import os
 from typing import TypedDict
 
@@ -91,8 +92,12 @@ def call_model(schema: type[BaseModel], system: str, user: str, config=None) -> 
                 [("system", system), ("human", user + feedback)], config=config
             )
             if result is not None:
+                logging.info("structured_output valid schema=%s attempt=%d",
+                             schema.__name__, attempt + 1)
                 return result
         except (ValidationError, OutputParserException) as error:
+            logging.warning("structured_output invalid schema=%s attempt=%d",
+                            schema.__name__, attempt + 1)
             feedback = f"\n\nYour last output was invalid, fix it:\n{str(error)[:600]}"
             if attempt == 2:
                 raise

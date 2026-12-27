@@ -1,0 +1,4 @@
+As an employee, I want to order a meal before 10:00 so that I wait less at lunch
+As an employee, I want to change my order until 11:00 so that I can correct it
+As a cook, I want to see the daily totals so that I prepare enough meals
+As a manager, I want to export a monthly report so that I can follow orders

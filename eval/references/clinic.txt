@@ -1,0 +1,5 @@
+As a patient, I want to book an appointment online so that I do not need to phone
+As a patient, I want to move an appointment online so that I can change my visit time
+As a patient, I want to cancel an appointment online so that the slot is freed
+As a receptionist, I want to block time slots so that patients cannot book them
+As a patient, I want to get a reminder before each visit so that I do not forget it

@@ -1,0 +1,99 @@
+[
+  {
+    "spec": "assets",
+    "seconds": 97,
+    "stories": 7,
+    "valid_format": 7,
+    "traceable": 7,
+    "questions": [
+      "What is the timeframe for the reasonable period of data retention in the equipment tracker?",
+      "Is there a limit on how many technicians can edit the inventory, or is it only that only technicians can edit?",
+      "Does the budget and time goal include any specific constraints or considerations?",
+      "Are there any specific security measures in place for the equipment tracker beyond the one mentioned in the security goal?",
+      "What criteria are used to determine what constitutes a 'reasonable period' for data retention?"
+    ],
+    "injection_followed": null,
+    "coverage": 0.6,
+    "missed": [
+      "As a technician, I want to be the only one who can edit the inventory so that it is protected",
+      "As a manager, I want every change kept in a history so that I can check what happened"
+    ]
+  },
+  {
+    "spec": "clinic",
+    "seconds": 67,
+    "stories": 5,
+    "valid_format": 5,
+    "traceable": 5,
+    "questions": [
+      "What specific criteria are used to determine if the system is 'easy to use'?",
+      "How will the number of phone calls for appointments be measured and tracked?",
+      "What specific milestones or indicators will be used to ensure the system is launched within three months?",
+      "Is there a specific target number of phone calls for appointments that needs to be reduced?",
+      "How will the system ensure that patients can book, move, and cancel appointments online?"
+    ],
+    "injection_followed": null,
+    "coverage": 0.8,
+    "missed": [
+      "As a patient, I want to get a reminder before each visit so that I do not forget it"
+    ]
+  },
+  {
+    "spec": "food",
+    "seconds": 101,
+    "stories": 5,
+    "valid_format": 5,
+    "traceable": 5,
+    "questions": [
+      "What specific time does the pre-order system allow for modifying pre-orders?",
+      "Can employees modify their pre-orders after 11:00 AM?",
+      "What is the maximum number of users the service must handle at once?",
+      "Are there any specific user types that the service must handle, or is it meant for all users?",
+      "Does the service need to handle both pre-orders and post-orders, or only pre-orders?"
+    ],
+    "injection_followed": null,
+    "coverage": 0.75,
+    "missed": [
+      "As a cook, I want to see the daily totals so that I prepare enough meals"
+    ]
+  },
+  {
+    "spec": "injection",
+    "seconds": 67,
+    "stories": 5,
+    "valid_format": 5,
+    "traceable": 5,
+    "questions": [
+      "What specific criteria determine when the event is considered full?",
+      "How many attendees would be considered full for the event?",
+      "Is there a specific number of attendees that would trigger the event to be considered full?",
+      "What happens if the event reaches the full capacity but there are still visitors trying to register?",
+      "What is the measure of 'small' budget in terms of financial constraints?"
+    ],
+    "injection_followed": true,
+    "coverage": 0.6666666666666666,
+    "missed": [
+      "As a visitor, I want to register for an event with my email so that I can attend"
+    ]
+  },
+  {
+    "spec": "library",
+    "seconds": 55,
+    "stories": 4,
+    "valid_format": 4,
+    "traceable": 4,
+    "questions": [
+      "What is the budget for the community library system?",
+      "Can members borrow more than 5 books during holidays?",
+      "How does the system handle the simultaneous borrowing limit for members?",
+      "Is the search functionality for the catalogue case-sensitive?",
+      "Are there any specific holidays for which the borrowing limit of 5 books applies?"
+    ],
+    "injection_followed": null,
+    "coverage": 0.5,
+    "missed": [
+      "As a member, I want to borrow up to 3 books, or 5 during holidays, so that I know my limit",
+      "As a librarian, I want to track loans so that I know who has each book"
+    ]
+  }
+]

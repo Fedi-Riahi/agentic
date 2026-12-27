@@ -1,0 +1,4 @@
+As a member, I want to borrow books online so that I can read them
+As a member, I want to borrow up to 3 books, or 5 during holidays, so that I know my limit
+As a librarian, I want to track loans so that I know who has each book
+As a member, I want to search the catalogue by title or author so that I can find a book

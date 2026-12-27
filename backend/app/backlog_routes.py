@@ -80,10 +80,11 @@ def generate(
         try:
             yield sse({"stage": "Grouping requirements into epics"})
             items, count = [], 0
-            with propagate_attributes(session_id=new_id(), user_id=user_id):
+            handler, run_id = CallbackHandler(), new_id()
+            with propagate_attributes(session_id=run_id, user_id=user_id):
                 async for update in build_backlog_graph().astream(
                     state,
-                    config={"callbacks": [CallbackHandler()], "recursion_limit": 50},
+                    config={"callbacks": [handler], "recursion_limit": 50},
                     stream_mode="updates",
                 ):
                     node, change = next(iter(update.items()))
@@ -93,7 +94,7 @@ def generate(
             with Session(engine) as db:
                 content = {"items": items, "guidelines_used": titles}
                 backlog = view(add_version(db, document_id, content))
-                log(user_id, project_id, "backlog", backlog)
+                log(user_id, project_id, "backlog", backlog, run_id, handler.last_trace_id)
                 yield sse({"backlog": backlog})
         except Exception:
             logging.exception("backlog generation failed")

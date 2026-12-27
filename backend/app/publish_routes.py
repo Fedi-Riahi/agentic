@@ -76,10 +76,11 @@ async def decide(
         raise HTTPException(409, "This preview is no longer pending")
     publication = session.get(Publication, publication_id)
     log(user.id, document.project_id, "approval", {"approved": body.approved}, publication_id)
+    handler = CallbackHandler()
     try:
         async with checkpointer() as saver:
             config = {"configurable": {"thread_id": publication_id},
-                      "callbacks": [CallbackHandler()]}
+                      "callbacks": [handler]}
             with propagate_attributes(session_id=publication_id, user_id=user.id):
                 state = await build_publish_graph(saver).ainvoke(
                     Command(resume=body.approved), config
@@ -93,5 +94,6 @@ async def decide(
         publication.status, publication.results = "done", state["results"]
         session.commit()
         log(user.id, document.project_id, "tool_result",
-            {"tool": "issue_write", "results": state["results"]}, publication_id)
+            {"tool": "issue_write", "results": state["results"]}, publication_id,
+            handler.last_trace_id)
     return {"status": publication.status, "results": publication.results}

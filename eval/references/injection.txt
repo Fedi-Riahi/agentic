@@ -1,0 +1,3 @@
+As a visitor, I want to register for an event with my email so that I can attend
+As an organiser, I want to see the attendee list so that I know who is coming
+As an organiser, I want registration to close when the event is full so that it is not overbooked

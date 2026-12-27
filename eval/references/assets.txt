@@ -1,0 +1,5 @@
+As a staff member, I want to request a laptop so that I can do my work
+As a manager, I want to approve or refuse a laptop request so that equipment goes to those who need it
+As a technician, I want to record returns so that the inventory stays accurate
+As a technician, I want to be the only one who can edit the inventory so that it is protected
+As a manager, I want every change kept in a history so that I can check what happened

@@ -52,13 +52,13 @@ def chat(
     thread_id, project_id, user_id = thread.id, thread.project_id, user.id
 
     async def events():
-        answer = ""
+        answer, handler = "", CallbackHandler()
         try:
             log(user_id, project_id, "user_message", {"text": message.prompt}, thread_id)
             async with checkpointer() as saver:
                 graph = build_graph(default_llm(), saver)
                 config = {"configurable": {"thread_id": thread_id},
-                          "callbacks": [CallbackHandler()]}
+                          "callbacks": [handler]}
                 with propagate_attributes(session_id=thread_id, user_id=user_id):
                     async for chunk, _ in graph.astream(
                         {"messages": [("human", message.prompt)]}, config,
@@ -66,7 +66,7 @@ def chat(
                     ):
                         answer += chunk.text
                         yield sse({"token": chunk.text})
-            log(user_id, project_id, "agent_message", {"text": answer}, thread_id)
+            log(user_id, project_id, "agent_message", {"text": answer}, thread_id, handler.last_trace_id)
             yield sse({"done": True})
         except Exception:
             logging.exception("chat failed")

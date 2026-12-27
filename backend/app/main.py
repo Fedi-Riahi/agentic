@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from app.analysis_routes import router as analysis_router
 from app.backlog_routes import router as backlog_router
 from app.auth import secret
+from app.logs import setup_logging
 from app.chat_routes import router as chat_router
 from app.records import setup_records
 from app.checkpoints import setup_checkpoints
@@ -20,6 +21,7 @@ from app.routes import router
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    setup_logging()
     secret()  # fail at startup if it is missing
     prepare_database()
     Base.metadata.create_all(engine)
