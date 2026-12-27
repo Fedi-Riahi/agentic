@@ -1,7 +1,8 @@
 import os
 import uuid
 
-from sqlalchemy import ForeignKey, String, Text, create_engine
+from pgvector.sqlalchemy import Vector
+from sqlalchemy import JSON, ForeignKey, String, Text, create_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
 # Not DATABASE_URL: in .env that name belongs to Langfuse's database.
@@ -54,6 +55,24 @@ class Chunk(Base):
     position: Mapped[int]
     section: Mapped[str] = mapped_column(String(500))
     text: Mapped[str] = mapped_column(Text)
+
+
+VECTOR = Vector(768).with_variant(JSON(), "sqlite")
+
+
+class ChunkEmbedding(Base):
+    __tablename__ = "chunk_embeddings"
+    chunk_id: Mapped[str] = mapped_column(ForeignKey("document_chunks.id"), primary_key=True)
+    embedding: Mapped[list[float]] = mapped_column(VECTOR)
+
+
+class Guideline(Base):
+    __tablename__ = "guidelines"
+    id: Mapped[str] = mapped_column(primary_key=True, default=new_id)
+    source: Mapped[str]
+    title: Mapped[str]
+    text: Mapped[str] = mapped_column(Text)
+    embedding: Mapped[list[float]] = mapped_column(VECTOR)
 
 
 def get_session():

@@ -12,7 +12,10 @@ from pydantic import BaseModel, Field
 from app.auth import current_user, secret
 from app.db import Base, User, engine
 from app.documents import router as documents_router
+from app.documents import search_router
+from app.embeddings import pull_model
 from app.graph import build_graph, default_llm
+from app.retrieval import prepare_database, seed_guidelines
 from app.routes import router
 
 
@@ -20,13 +23,18 @@ from app.routes import router
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     secret()  # fail at startup if it is missing
+    prepare_database()
     Base.metadata.create_all(engine)
+    if engine.dialect.name == "postgresql":
+        pull_model()  # first start downloads the embedding model
+        seed_guidelines()
     yield
 
 
 app = FastAPI(title="Agentic PM", lifespan=lifespan)
 app.include_router(router)
 app.include_router(documents_router)
+app.include_router(search_router)
 graph = build_graph(default_llm())
 
 

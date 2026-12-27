@@ -97,6 +97,41 @@ function Documents({ projectId }) {
   );
 }
 
+function Search({ projectId }) {
+  const [results, setResults] = useState(null);
+  const [error, setError] = useState("");
+
+  async function submit(event) {
+    event.preventDefault();
+    const q = new FormData(event.target).get("q");
+    setError("");
+    try {
+      setResults(await api(`/projects/${projectId}/search?q=${encodeURIComponent(q)}`));
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
+  return (
+    <div>
+      <nav>
+        <form onSubmit={submit}>
+          <input name="q" aria-label="Search" placeholder="Search spec and guidelines" required />
+          <button>Search</button>
+        </form>
+      </nav>
+      {error && <p role="alert">{error}</p>}
+      {results && Object.entries(results).map(([kind, hits]) =>
+        hits.map((h, i) => (
+          <details key={kind + i}>
+            <summary>{kind}: {h.title} ({h.source})</summary>
+            <pre>{h.text}</pre>
+          </details>
+        )))}
+    </div>
+  );
+}
+
 function SignIn({ onToken }) {
   const [error, setError] = useState("");
 
@@ -160,7 +195,7 @@ function Projects({ onSignOut }) {
         <button onClick={onSignOut}>Sign out</button>
       </nav>
       {error && <p role="alert">{error}. Sign out and sign in again if this persists.</p>}
-      {selected ? <div key={selected}><Documents projectId={selected} /><Chat /></div> : <p className="empty">Choose or create a project to start.</p>}
+      {selected ? <div key={selected}><Documents projectId={selected} /><Search projectId={selected} /><Chat /></div> : <p className="empty">Choose or create a project to start.</p>}
     </>
   );
 }
