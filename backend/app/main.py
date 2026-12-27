@@ -9,6 +9,7 @@ from langfuse import get_client, propagate_attributes
 from langfuse.langchain import CallbackHandler
 from pydantic import BaseModel, Field
 
+from app.analysis_routes import router as analysis_router
 from app.auth import current_user, secret
 from app.db import Base, User, engine
 from app.documents import router as documents_router
@@ -35,6 +36,7 @@ app = FastAPI(title="Agentic PM", lifespan=lifespan)
 app.include_router(router)
 app.include_router(documents_router)
 app.include_router(search_router)
+app.include_router(analysis_router)
 graph = build_graph(default_llm())
 
 

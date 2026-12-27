@@ -75,6 +75,13 @@ class Guideline(Base):
     embedding: Mapped[list[float]] = mapped_column(VECTOR)
 
 
+class AnalysisRecord(Base):
+    __tablename__ = "analyses"
+    id: Mapped[str] = mapped_column(primary_key=True)
+    document_id: Mapped[str] = mapped_column(ForeignKey("documents.id"), index=True)
+    result: Mapped[dict] = mapped_column(JSON)
+
+
 def get_session():
     with Session(engine) as session:
         yield session

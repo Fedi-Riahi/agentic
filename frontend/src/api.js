@@ -1,4 +1,3 @@
-// Reads the backend's Server-Sent Events from a POST request.
 const auth = () => {
   const token = localStorage.getItem("token");
   return token ? { Authorization: `Bearer ${token}` } : {};
@@ -18,14 +17,18 @@ export async function api(path, body) {
   return data;
 }
 
-export async function streamChat(prompt, onToken) {
-  const response = await fetch("/api/chat/stream", {
+// Reads the backend's Server-Sent Events from a POST request.
+// onData returns true when the stream is complete.
+export async function streamEvents(path, body, onData) {
+  const response = await fetch(`/api${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...auth() },
-    body: JSON.stringify({ prompt }),
+    body: body && JSON.stringify(body),
   });
-  if (!response.ok) throw new Error(`Request failed (${response.status})`);
-
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.detail ?? `Request failed (${response.status})`);
+  }
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
   for (;;) {
@@ -35,9 +38,14 @@ export async function streamChat(prompt, onToken) {
     buffer = events.pop();
     for (const raw of events) {
       const data = JSON.parse(raw.replace(/^data: /, ""));
-      if (data.done) return;
       if (data.error) throw new Error(data.error);
-      onToken(data.token);
+      if (onData(data)) return;
     }
   }
 }
+
+export const streamChat = (prompt, onToken) =>
+  streamEvents("/chat/stream", { prompt }, (data) => {
+    if (data.done) return true;
+    onToken(data.token);
+  });

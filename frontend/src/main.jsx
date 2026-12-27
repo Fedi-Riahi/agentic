@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { api, streamChat } from "./api.js";
+import { api, streamChat, streamEvents } from "./api.js";
 import "./style.css";
 
 function Chat() {
@@ -53,13 +53,54 @@ function Chat() {
   );
 }
 
+function Analysis({ path }) {
+  const [stage, setStage] = useState("");
+  const [result, setResult] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  async function run() {
+    setBusy(true);
+    setResult(null);
+    try {
+      await streamEvents(path, null, (data) => {
+        if (data.stage) setStage(data.stage);
+        if (!data.result) return false;
+        setResult(data.result);
+        setStage("");
+        return true;
+      });
+    } catch (e) {
+      setStage(e.message);
+    }
+    setBusy(false);
+  }
+
+  return (
+    <div>
+      <button onClick={run} disabled={busy}>Analyse this document</button>
+      <p role="status">{stage}</p>
+      {result && Object.entries(result).map(([name, items]) => (
+        <details key={name} open={items.length > 0}>
+          <summary>{name.replaceAll("_", " ")} ({items.length})</summary>
+          <ul>
+            {items.map((item, i) => (
+              <li key={i}>{typeof item === "string" ? item : `${item.id}: ${item.text} [${item.section}]`}</li>
+            ))}
+          </ul>
+        </details>
+      ))}
+    </div>
+  );
+}
+
 function Documents({ projectId }) {
   const [documents, setDocuments] = useState([]);
   const [chunks, setChunks] = useState([]);
   const [status, setStatus] = useState("");
+  const [current, setCurrent] = useState("");
   const base = `/projects/${projectId}/documents`;
   const fail = (e) => setStatus(e.message);
-  const show = (id) => api(`${base}/${id}/chunks`).then(setChunks).catch(fail);
+  const show = (id) => (setCurrent(id), api(`${base}/${id}/chunks`).then(setChunks).catch(fail));
 
   useEffect(() => {
     api(base).then(setDocuments).catch(fail);
@@ -87,6 +128,7 @@ function Documents({ projectId }) {
       <label>Upload a specification (PDF, DOCX or Markdown) <input type="file" accept=".pdf,.docx,.md,.markdown" onChange={upload} /></label>
       {status && <p role="status">{status}</p>}
       <nav>{documents.map((d) => <button key={d.id} onClick={() => show(d.id)}>{d.name}</button>)}</nav>
+      {current && <Analysis key={current} path={`${base}/${current}/analyse`} />}
       {chunks.map((c, i) => (
         <details key={i}>
           <summary>{c.section}</summary>

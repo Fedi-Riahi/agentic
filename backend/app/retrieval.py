@@ -63,3 +63,9 @@ def search(session: Session, project_id: str, query: str, limit: int = 4) -> dic
             ("guidelines", guides, Guideline.embedding),
         )
     }
+
+
+def guidelines(session: Session, query: str, limit: int = 3) -> list:
+    [vector] = embeddings.embed([query], "query")
+    statement = select(Guideline.title, Guideline.text, Guideline.embedding)
+    return nearest(session, statement, Guideline.embedding, vector, limit)
